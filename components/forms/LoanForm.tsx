@@ -60,14 +60,14 @@ export function LoanForm() {
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 p-4 border rounded-md max-w-lg bg-white shadow-sm">
             <div className="space-y-2">
                 <label className="block text-sm font-medium">Nombre del Cliente</label>
-                <Input {...form.register("clientName")} placeholder="Ej: Juan Perez" />
+                <Input {...form.register("clientName")} placeholder="Ej: Cliente Demo 1" />
                 {form.formState.errors.clientName && <span className="text-red-500 text-xs">{form.formState.errors.clientName.message}</span>}
             </div>
 
             <div className="flex gap-4">
                 <div className="flex-1 space-y-2">
                     <label className="block text-sm font-medium">Monto</label>
-                    <Input type="number" {...form.register("amount")} placeholder="1000000" />
+                    <Input type="number" {...form.register("amount")} placeholder="250000" />
                 </div>
                 <div className="flex-1 space-y-2">
                     <label className="block text-sm font-medium">Tasa Interés (%)</label>

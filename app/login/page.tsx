@@ -71,7 +71,7 @@ export default function LoginPage() {
                             <Input
                                 id="email"
                                 type="email"
-                                placeholder="tu@email.com"
+                                placeholder="admin@example.com"
                                 required
                                 className="bg-white"
                                 value={email}

@@ -24,7 +24,7 @@ const clientSchema = z.object({
     documentId: z.string().min(5, "Cédula requerida"),
     phone: z.string().min(7, "Teléfono requerido"),
     address: z.string().min(5, "Dirección requerida"),
-    city: z.string().default("La Jagua de Ibirico"),
+    city: z.string().default("Ciudad Demo"),
     email: z.string().email("Email inválido").optional().or(z.literal("")),
 })
 
@@ -32,8 +32,8 @@ const loanSchema = z.object({
     amount: z.coerce.number().min(10000, "Monto mínimo 10k"),
     interestRate: z.coerce.number().min(1, "Interés requerido"),
     startDate: z.string(),
-    lenderName: z.string().default("LUIS EDUARDO DIAZ"),
-    lenderId: z.string().default("1.064.118.387"),
+    lenderName: z.string().default(""),
+    lenderId: z.string().default(""),
     investor_id: z.string().optional(), // Added for selecting real investor
 })
 
@@ -43,15 +43,15 @@ function LoanWizardContent() {
     const [loading, setLoading] = useState(false)
 
     // Form States
-    const clientForm = useForm({ resolver: zodResolver(clientSchema), defaultValues: { city: "La Jagua de Ibirico" } })
+    const clientForm = useForm({ resolver: zodResolver(clientSchema), defaultValues: { city: "Ciudad Demo" } })
     const loanForm = useForm({
         resolver: zodResolver(loanSchema),
         defaultValues: {
-            amount: 1000000,
-            interestRate: 20,
+            amount: 250000,
+            interestRate: 5,
             startDate: new Date().toISOString().split('T')[0],
-            lenderName: "LUIS EDUARDO DIAZ",
-            lenderId: "1.064.118.387"
+            lenderName: "",
+            lenderId: ""
         }
     })
 
@@ -108,7 +108,7 @@ function LoanWizardContent() {
                         documentId: data.document_id || "",
                         phone: data.phone || "",
                         address: data.address || "",
-                        city: data.city || "La Jagua de Ibirico",
+                        city: data.city || "Ciudad Demo",
                         email: data.email || ""
                     })
                     // We don't verify image availability here easily without listing storage, but assuming they might need to re-upload ID or we assume it's "on file".
@@ -214,14 +214,15 @@ function LoanWizardContent() {
             const { data: { user }, error: userError } = await supabase.auth.getUser()
             if (userError || !user) throw new Error("No estás autenticado. Por favor inicia sesión.")
 
-            // Check if profile exists, if not create it (Admin safeguard)
+            // Check if profile exists, if not create an investor profile.
+            // Promote the account to admin from the SQL editor. Never self-assign admin.
             let { data: profile } = await supabase.from('profiles').select('id').eq('id', user.id).single()
             if (!profile) {
                 const { error: profileError } = await supabase.from('profiles').insert({
                     id: user.id,
                     email: user.email,
-                    full_name: 'Admin User', // Default name
-                    role: 'admin'
+                    full_name: 'Usuario Demo',
+                    role: 'investor'
                 })
                 if (profileError) console.error("Error auto-creating profile:", profileError)
                 // Proceed anyway, might fail FK if insert failed, but we tried.
@@ -245,6 +246,7 @@ function LoanWizardContent() {
                         document_id: clientData.documentId,
                         phone: clientData.phone,
                         address: clientData.address,
+                        city: clientData.city,
                         email: clientData.email
                     })
                     .select()
@@ -273,7 +275,7 @@ function LoanWizardContent() {
                 const idExt = idFile?.name.split('.').pop()
                 const idPath = `clients/${clientId}_id_${timestamp}.${idExt}`
                 await supabase.storage.from('documents').upload(idPath, idFile!)
-                idUrl = supabase.storage.from('documents').getPublicUrl(idPath).data.publicUrl
+                idUrl = idPath
             } else if (hasExistingId) {
                 // Keep existing URL (no update needed for client unless we want to, but client update logic above covers text fields)
                 // We might need to fetch the URL if we want to store it somewhere else, but for now client keeps it.
@@ -283,20 +285,20 @@ function LoanWizardContent() {
             const noteExt = signedNoteFile?.name.split('.').pop()
             const notePath = `loans/${clientId}_note_${timestamp}.${noteExt}`
             await supabase.storage.from('documents').upload(notePath, signedNoteFile!)
-            const noteUrl = supabase.storage.from('documents').getPublicUrl(notePath).data.publicUrl
 
             // Transfer Proof
             const transfExt = transferFile?.name.split('.').pop()
             const transfPath = `loans/${clientId}_transfer_${timestamp}.${transfExt}`
             await supabase.storage.from('documents').upload(transfPath, transferFile!)
-            const transfUrl = supabase.storage.from('documents').getPublicUrl(transfPath).data.publicUrl
+
+            if (idUrl) {
+                await supabase.from('clients').update({ id_photo_url: idUrl }).eq('id', clientId)
+            }
 
             // 4. Create Loan
             const lValues = loanForm.getValues()
             const selectedInvestor = investors.find(i => i.id === lValues.investor_id)
-            const adminFeePercent = lValues.investor_id === '477e4c55-88f5-44c3-bcdc-38fa68508a1a'
-                ? 50
-                : (selectedInvestor?.admin_fee_percent ?? 40)
+            const adminFeePercent = selectedInvestor?.admin_fee_percent ?? 40
 
             const { error: loanError } = await supabase.from('loans').insert({
                 client_id: clientId,
@@ -307,8 +309,8 @@ function LoanWizardContent() {
                 start_date: lValues.startDate,
                 cutoff_day: new Date(lValues.startDate).getDate(), // UTC issue might persist, but acceptable for now
                 status: 'active',
-                promissory_note_url: noteUrl,
-                transfer_proof_url: transfUrl,
+                promissory_note_url: notePath,
+                transfer_proof_url: transfPath,
                 paid_until: lValues.startDate
             })
 
@@ -354,17 +356,17 @@ function LoanWizardContent() {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <label className="text-sm font-medium">Nombre Completo</label>
-                                <Input {...clientForm.register("fullName")} placeholder="Ej: Julio Diaz" />
+                                <Input {...clientForm.register("fullName")} placeholder="Ej: Cliente Demo 1" />
                                 {clientForm.formState.errors.fullName && <p className="text-red-500 text-xs">{clientForm.formState.errors.fullName.message?.toString()}</p>}
                             </div>
                             <div className="space-y-2">
                                 <label className="text-sm font-medium">Cédula</label>
-                                <Input {...clientForm.register("documentId")} placeholder="123456789" />
+                                <Input {...clientForm.register("documentId")} placeholder="DEMO-0001" />
                                 {clientForm.formState.errors.documentId && <p className="text-red-500 text-xs">{clientForm.formState.errors.documentId.message?.toString()}</p>}
                             </div>
                             <div className="space-y-2">
                                 <label className="text-sm font-medium">Celular</label>
-                                <Input {...clientForm.register("phone")} placeholder="300..." />
+                                <Input {...clientForm.register("phone")} placeholder="555-0100" />
                                 {clientForm.formState.errors.phone && <p className="text-red-500 text-xs">{clientForm.formState.errors.phone.message?.toString()}</p>}
                             </div>
                             <div className="space-y-2">
@@ -447,11 +449,11 @@ function LoanWizardContent() {
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
                                     <label className="text-xs text-slate-500 uppercase font-bold">Nombre en Pagaré</label>
-                                    <Input {...loanForm.register("lenderName")} className="mt-1" />
+                                    <Input {...loanForm.register("lenderName")} className="mt-1" placeholder="Inversionista Demo 1" />
                                 </div>
                                 <div>
                                     <label className="text-xs text-slate-500 uppercase font-bold">C.C. Acreedor</label>
-                                    <Input {...loanForm.register("lenderId")} className="mt-1" />
+                                    <Input {...loanForm.register("lenderId")} className="mt-1" placeholder="DEMO-0000" />
                                 </div>
                             </div>
                         </div>

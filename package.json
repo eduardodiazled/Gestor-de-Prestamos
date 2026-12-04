@@ -1,7 +1,9 @@
 {
-  "name": "thermal-gravity",
+  "name": "loan-manager",
   "version": "0.1.0",
   "private": true,
+  "description": "Loan management app for small lenders: borrowers, loans, payments, investor wallets, and PDF promissory notes.",
+  "license": "MIT",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -22,9 +24,7 @@
     "@supabase/supabase-js": "^2.87.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "csv-parse": "^6.1.0",
     "date-fns": "^4.1.0",
-    "dotenv": "^17.2.3",
     "jspdf": "^3.0.4",
     "lucide-react": "^0.561.0",
     "next": "16.0.10",
@@ -34,7 +34,6 @@
     "recharts": "^3.5.1",
     "tailwind-merge": "^3.4.0",
     "tailwindcss-animate": "^1.0.7",
-    "uuid": "^13.0.0",
     "written-number": "^0.11.1",
     "zod": "^4.1.13"
   },

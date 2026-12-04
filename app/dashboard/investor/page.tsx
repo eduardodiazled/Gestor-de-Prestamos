@@ -14,6 +14,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog"
+import { openStoredDocument } from "@/lib/storage"
 
 export default function InvestorDashboard() {
     const [loading, setLoading] = useState(true)
@@ -543,8 +544,8 @@ export default function InvestorDashboard() {
                                 <h4 className="text-sm font-semibold text-slate-900 border-b pb-2">Archivos Disponibles</h4>
 
                                 {selectedLoan.promissory_note_url ? (
-                                    <a href={selectedLoan.promissory_note_url} target="_blank" rel="noopener noreferrer"
-                                        className="flex items-center gap-3 p-3 border rounded-lg hover:bg-slate-50 transition-colors group">
+                                    <button type="button" onClick={() => openStoredDocument(selectedLoan.promissory_note_url)}
+                                        className="flex w-full items-center gap-3 p-3 border rounded-lg hover:bg-slate-50 transition-colors group text-left">
                                         <div className="h-10 w-10 bg-red-100 text-red-600 rounded-lg flex items-center justify-center">
                                             <FileText className="h-5 w-5" />
                                         </div>
@@ -553,7 +554,7 @@ export default function InvestorDashboard() {
                                             <p className="text-xs text-slate-400">PDF Original</p>
                                         </div>
                                         <ArrowUpRight className="h-4 w-4 text-slate-300 group-hover:text-blue-600" />
-                                    </a>
+                                    </button>
                                 ) : (
                                     <div className="p-3 border rounded-lg border-dashed text-slate-400 text-sm text-center">
                                         Pagaré no digitalizado
@@ -561,8 +562,8 @@ export default function InvestorDashboard() {
                                 )}
 
                                 {selectedLoan.transfer_proof_url ? (
-                                    <a href={selectedLoan.transfer_proof_url} target="_blank" rel="noopener noreferrer"
-                                        className="flex items-center gap-3 p-3 border rounded-lg hover:bg-slate-50 transition-colors group">
+                                    <button type="button" onClick={() => openStoredDocument(selectedLoan.transfer_proof_url)}
+                                        className="flex w-full items-center gap-3 p-3 border rounded-lg hover:bg-slate-50 transition-colors group text-left">
                                         <div className="h-10 w-10 bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center">
                                             <FileText className="h-5 w-5" />
                                         </div>
@@ -571,7 +572,7 @@ export default function InvestorDashboard() {
                                             <p className="text-xs text-slate-400">Imagen / PDF</p>
                                         </div>
                                         <ArrowUpRight className="h-4 w-4 text-slate-300 group-hover:text-blue-600" />
-                                    </a>
+                                    </button>
                                 ) : (
                                     <div className="p-3 border rounded-lg border-dashed text-slate-400 text-sm text-center">
                                         Comprobante no adjunto

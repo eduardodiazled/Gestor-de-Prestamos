@@ -57,20 +57,16 @@ export function PaymentForm({ loanId, clientName, suggestedAmount, onSuccess }: 
             if (proofFile) {
                 const fileExt = proofFile.name.split('.').pop()
                 const fileName = `${values.loanId}_${Date.now()}.${fileExt}`
-                const { data: uploadData, error: uploadError } = await supabase.storage
+                const proofPath = `payments/${fileName}`
+                const { error: uploadError } = await supabase.storage
                     .from('documents')
-                    .upload(`payments/${fileName}`, proofFile)
+                    .upload(proofPath, proofFile)
 
                 if (uploadError) {
                     throw new Error("Error subiendo comprobante: " + uploadError.message)
                 }
 
-                // Get Public URL
-                const { data: publicUrlData } = supabase.storage
-                    .from('documents')
-                    .getPublicUrl(`payments/${fileName}`)
-
-                proofUrl = publicUrlData.publicUrl
+                proofUrl = proofPath
             }
 
             // 2. Save to Supabase
@@ -193,7 +189,7 @@ export function PaymentForm({ loanId, clientName, suggestedAmount, onSuccess }: 
 
             <div className="space-y-2">
                 <label className="block text-sm font-medium">Notas</label>
-                <Input {...form.register("notes")} placeholder="Ej: Transferencia Bancolombia" />
+                <Input {...form.register("notes")} placeholder="Ej: Transferencia bancaria" />
             </div>
 
             <Button type="submit" className="w-full" disabled={isSubmitting}>
