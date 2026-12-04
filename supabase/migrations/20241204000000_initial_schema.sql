@@ -55,15 +55,21 @@ create policy "profiles_insert_own_investor_or_admin"
   to authenticated
   with check (
     public.is_admin()
-    or (auth.uid() = id and role = 'investor')
+    or (
+      auth.uid() = id
+      and role = 'investor'
+      and admin_fee_percent = 40
+    )
   );
 
-create policy "profiles_update_own_or_admin"
+-- Investors do not edit profiles. admin_fee_percent is copied onto new loans,
+-- so a self-serve update would change the administrator's share.
+create policy "profiles_update_admin"
   on public.profiles
   for update
   to authenticated
-  using (auth.uid() = id or public.is_admin())
-  with check (auth.uid() = id or public.is_admin());
+  using (public.is_admin())
+  with check (public.is_admin());
 
 create policy "profiles_delete_admin"
   on public.profiles
@@ -71,9 +77,9 @@ create policy "profiles_delete_admin"
   to authenticated
   using (public.is_admin());
 
--- Block signed-in users from promoting themselves. The SQL editor and the
--- service role have a null auth.uid(), so an operator can still promote
--- the first account with an UPDATE.
+-- Block signed-in users from changing role, email, or the admin fee.
+-- The SQL editor and the service role have a null auth.uid(), so an
+-- operator can still promote the first account with an UPDATE.
 create or replace function public.prevent_role_escalation()
 returns trigger
 language plpgsql
@@ -81,10 +87,13 @@ security definer
 set search_path = public
 as $$
 begin
-  if new.role is distinct from old.role
-     and auth.uid() is not null
-     and not public.is_admin() then
-    raise exception 'Only an admin can change roles';
+  if auth.uid() is not null and not public.is_admin() then
+    if new.role is distinct from old.role
+       or new.email is distinct from old.email
+       or new.admin_fee_percent is distinct from old.admin_fee_percent
+       or new.id is distinct from old.id then
+      raise exception 'Only an admin can change role, email, or admin fee';
+    end if;
   end if;
   return new;
 end;
@@ -319,20 +328,44 @@ create trigger loan_applications_touch_updated_at
 -- ---------------------------------------------------------------------------
 -- Private documents bucket
 -- Identity photos, signed notes, and transfer proofs are not world-readable.
--- The app stores the object path and opens a short-lived signed URL.
--- Writes are limited to admins. Any signed-in user can read an object only
--- if they already know its path (investors open files for their own loans).
+-- Paths are clients/<client_id>_..., loans/<client_id>_..., and
+-- payments/<loan_id>_... . Listing uses this SELECT policy, so an investor
+-- only sees files for borrowers on their own loans. Writes are admin-only.
 -- ---------------------------------------------------------------------------
+
+create or replace function public.can_read_document(object_name text)
+returns boolean
+language sql
+stable
+security invoker
+set search_path = public
+as $$
+  select
+    public.is_admin()
+    or exists (
+      select 1
+      from public.loans
+      where loans.investor_id = auth.uid()
+        and (
+          starts_with(object_name, 'clients/' || loans.client_id::text || '_')
+          or starts_with(object_name, 'loans/' || loans.client_id::text || '_')
+          or starts_with(object_name, 'payments/' || loans.id::text || '_')
+        )
+    );
+$$;
 
 insert into storage.buckets (id, name, public)
 values ('documents', 'documents', false)
 on conflict (id) do update set public = false;
 
-create policy "documents_authenticated_read"
+create policy "documents_select_admin_or_own_loan"
   on storage.objects
   for select
   to authenticated
-  using (bucket_id = 'documents');
+  using (
+    bucket_id = 'documents'
+    and public.can_read_document(storage.objects.name)
+  );
 
 create policy "documents_admin_insert"
   on storage.objects
@@ -365,6 +398,9 @@ grant select, insert, update, delete on
 to anon, authenticated, service_role;
 
 grant execute on function public.is_admin() to anon, authenticated, service_role;
+
+revoke all on function public.can_read_document(text) from public;
+grant execute on function public.can_read_document(text) to authenticated, service_role;
 
 -- After the first person signs up, promote them from the SQL editor:
 --   update public.profiles

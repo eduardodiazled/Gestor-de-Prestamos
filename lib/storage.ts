@@ -17,11 +17,25 @@ export function storageObjectPath(stored: string): string {
 }
 
 export async function openStoredDocument(stored: string) {
-    const path = storageObjectPath(stored)
-    const { data, error } = await supabase.storage.from('documents').createSignedUrl(path, 60 * 10)
-    if (error || !data?.signedUrl) {
+    // Open during the click, before the signed-URL request, so the browser
+    // still treats this as a user gesture.
+    const popup = window.open('about:blank', '_blank')
+    try {
+        const path = storageObjectPath(stored)
+        const { data, error } = await supabase.storage.from('documents').createSignedUrl(path, 60 * 10)
+        if (error || !data?.signedUrl) {
+            popup?.close()
+            alert('No se pudo abrir el documento. Verifica que hayas iniciado sesión.')
+            return
+        }
+        if (popup) {
+            popup.opener = null
+            popup.location.href = data.signedUrl
+        } else {
+            window.location.assign(data.signedUrl)
+        }
+    } catch {
+        popup?.close()
         alert('No se pudo abrir el documento. Verifica que hayas iniciado sesión.')
-        return
     }
-    window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
 }

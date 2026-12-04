@@ -84,9 +84,9 @@ The anon key is meant for the browser. Protection comes from Row Level Security,
 | Anonymous | No table access. The keep-alive route requires `CRON_SECRET`. |
 | Investor | Own profile, own loans, borrowers on those loans, payments and wallet rows for those loans. |
 | Admin | Full access to clients, loans, payments, payouts, drafts, and profiles. |
-| Documents | Private bucket. Admins upload. Signed-in users can open a file they already have the path for, via a 10-minute signed URL. |
+| Documents | Private bucket. Admins upload and can read every file. Investors can list and open only files for borrowers on their own loans (`clients/<client_id>_…`, `loans/<client_id>_…`, `payments/<loan_id>_…`), via a 10-minute signed URL. |
 
-A signed-in user cannot change their own `role` to `admin`. Promote accounts from the SQL editor. The first profile created by the signup trigger is an investor.
+A signed-in user cannot change their own `role`, `email`, or `admin_fee_percent`. Promote accounts from the SQL editor. The first profile created by the signup trigger is an investor, with the default 40% admin fee.
 
 Identity photos and signed notes are stored as object paths, not public URLs.
 
