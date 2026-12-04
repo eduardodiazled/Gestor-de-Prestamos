@@ -9,7 +9,6 @@ import { Loader2, Printer, TrendingUp, AlertCircle, CheckCircle2 } from "lucide-
 import { Button } from "@/components/ui/button"
 import Image from "next/image"
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts'
-import writtenNumber from 'written-number'
 
 export default function LoanReportPage() {
     const params = useParams()

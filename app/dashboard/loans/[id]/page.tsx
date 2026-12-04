@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Loader2, FileText, ArrowLeft, Download, Upload, CheckCircle, Trash2, Printer, TrendingUp } from "lucide-react"
 import { generatePazYSalvo, generatePaymentReceipt } from "@/lib/pdf/generator"
+import { openStoredDocument } from "@/lib/storage"
 
 export default function LoanDetailsPage() {
     const params = useParams()
@@ -88,20 +89,18 @@ export default function LoanDetailsPage() {
             const { error: uploadError } = await supabase.storage.from('documents').upload(path, file)
             if (uploadError) throw uploadError
 
-            const publicUrl = supabase.storage.from('documents').getPublicUrl(path).data.publicUrl
-
-            // 2. Update Database
+            // 2. Update Database with the private object path
             if (type === 'id_card') {
                 const { error: dbError } = await supabase
                     .from('clients')
-                    .update({ id_photo_url: publicUrl })
+                    .update({ id_photo_url: path })
                     .eq('id', loan.client_id)
                 if (dbError) throw dbError
             } else {
                 const updateField = type === 'note' ? 'promissory_note_url' : 'transfer_proof_url'
                 const { error: dbError } = await supabase
                     .from('loans')
-                    .update({ [updateField]: publicUrl })
+                    .update({ [updateField]: path })
                     .eq('id', loan.id)
                 if (dbError) throw dbError
             }
@@ -179,7 +178,7 @@ export default function LoanDetailsPage() {
                                         loanAmount: Number(loan.amount),
                                         startDate: format(new Date(loan.start_date), 'dd/MM/yyyy'),
                                         endDate: format(new Date(), 'dd/MM/yyyy'),
-                                        city: loan.client?.address?.split(',')?.[1] || 'La Jagua de Ibirico'
+                                        city: loan.client?.city || 'Ciudad Demo'
                                     })}
                                 >
                                     <CheckCircle className="mr-2 h-4 w-4" /> Generar Paz y Salvo
@@ -245,9 +244,9 @@ export default function LoanDetailsPage() {
                             </div>
                             {loan.client?.id_photo_url ? (
                                 <div className="flex gap-2">
-                                    <a href={loan.client.id_photo_url} target="_blank" rel="noopener noreferrer">
-                                        <Button size="sm" variant="outline"><Download className="h-4 w-4" /></Button>
-                                    </a>
+                                    <Button size="sm" variant="outline" onClick={() => openStoredDocument(loan.client.id_photo_url)}>
+                                        <Download className="h-4 w-4" />
+                                    </Button>
                                     <Button size="sm" variant="ghost" onClick={() => idInputRef.current?.click()} className="text-xs text-blue-600">Cambiar</Button>
                                 </div>
                             ) : (
@@ -268,9 +267,9 @@ export default function LoanDetailsPage() {
                             </div>
                             {loan.promissory_note_url ? (
                                 <div className="flex gap-2">
-                                    <a href={loan.promissory_note_url} target="_blank" rel="noopener noreferrer">
-                                        <Button size="sm" variant="outline"><Download className="h-4 w-4" /></Button>
-                                    </a>
+                                    <Button size="sm" variant="outline" onClick={() => openStoredDocument(loan.promissory_note_url)}>
+                                        <Download className="h-4 w-4" />
+                                    </Button>
                                     <Button size="sm" variant="ghost" onClick={() => noteInputRef.current?.click()} className="text-xs text-blue-600">Cambiar</Button>
                                 </div>
                             ) : (
@@ -291,9 +290,9 @@ export default function LoanDetailsPage() {
                             </div>
                             {loan.transfer_proof_url ? (
                                 <div className="flex gap-2">
-                                    <a href={loan.transfer_proof_url} target="_blank" rel="noopener noreferrer">
-                                        <Button size="sm" variant="outline"><Download className="h-4 w-4" /></Button>
-                                    </a>
+                                    <Button size="sm" variant="outline" onClick={() => openStoredDocument(loan.transfer_proof_url)}>
+                                        <Download className="h-4 w-4" />
+                                    </Button>
                                     <Button size="sm" variant="ghost" onClick={() => transferInputRef.current?.click()} className="text-xs text-blue-600">Cambiar</Button>
                                 </div>
                             ) : (
@@ -343,9 +342,9 @@ export default function LoanDetailsPage() {
                                         </td>
                                         <td className="p-3 flex items-center gap-3">
                                             {pay.proof_url ? (
-                                                <a href={pay.proof_url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline flex items-center gap-1">
+                                                <button type="button" onClick={() => openStoredDocument(pay.proof_url)} className="text-blue-600 hover:underline flex items-center gap-1">
                                                     <FileText className="h-3 w-3" /> Ver Foto
-                                                </a>
+                                                </button>
                                             ) : (
                                                 <span className="text-slate-300 text-xs text-center block w-16">Sin foto</span>
                                             )}

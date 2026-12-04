@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Loader2, ArrowLeft, TrendingUp, DollarSign, Users, AlertCircle, FileText, Download, Wallet } from "lucide-react"
+import { openStoredDocument } from "@/lib/storage"
 
 export default function InvestorDetailsPage() {
     const params = useParams()
@@ -573,7 +574,7 @@ export default function InvestorDetailsPage() {
                     </DialogHeader>
                     <div className="grid gap-4 py-4">
                         <div className="grid gap-2">
-                            <Label htmlFor="amount">Monto (ej: 500000)</Label>
+                            <Label htmlFor="amount">Monto (ej: 150000)</Label>
                             <Input
                                 id="amount"
                                 type="text"
@@ -655,9 +656,9 @@ export default function InvestorDetailsPage() {
                                 </div>
                             </div>
                             {selectedLoan?.client?.id_photo_url && (
-                                <a href={selectedLoan.client.id_photo_url} target="_blank" rel="noopener noreferrer">
-                                    <Button size="sm" variant="outline"><Download className="h-4 w-4" /></Button>
-                                </a>
+                                <Button size="sm" variant="outline" onClick={() => openStoredDocument(selectedLoan.client.id_photo_url)}>
+                                    <Download className="h-4 w-4" />
+                                </Button>
                             )}
                         </div>
 
@@ -671,9 +672,9 @@ export default function InvestorDetailsPage() {
                                 </div>
                             </div>
                             {selectedLoan?.promissory_note_url && (
-                                <a href={selectedLoan.promissory_note_url} target="_blank" rel="noopener noreferrer">
-                                    <Button size="sm" variant="outline"><Download className="h-4 w-4" /></Button>
-                                </a>
+                                <Button size="sm" variant="outline" onClick={() => openStoredDocument(selectedLoan.promissory_note_url)}>
+                                    <Download className="h-4 w-4" />
+                                </Button>
                             )}
                         </div>
 
@@ -687,9 +688,9 @@ export default function InvestorDetailsPage() {
                                 </div>
                             </div>
                             {selectedLoan?.transfer_proof_url && (
-                                <a href={selectedLoan.transfer_proof_url} target="_blank" rel="noopener noreferrer">
-                                    <Button size="sm" variant="outline"><Download className="h-4 w-4" /></Button>
-                                </a>
+                                <Button size="sm" variant="outline" onClick={() => openStoredDocument(selectedLoan.transfer_proof_url)}>
+                                    <Download className="h-4 w-4" />
+                                </Button>
                             )}
                         </div>
                     </div>
